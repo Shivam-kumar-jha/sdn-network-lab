@@ -1,0 +1,28 @@
+Sample Ryu controller output when running the full lab
+======================================================
+
+$ ryu-manager --ofp-tcp-listen-port 6633 simple_controller.py
+
+loading app simple_controller.py
+loading app ryu.controller.ofp_handler
+instantiating app simple_controller.py of SimpleSwitch
+instantiating app ryu.controller.ofp_handler of OFPHandler
+
+[+] Switch 1 connected
+[+] Switch 2 connected
+[+] Switch 3 connected
+
+# mininet> h1 ping -c 3 h2
+
+[FLOOD] dpid=1  fa:b3:c2:01:00:01 -> ff:ff:ff:ff:ff:ff  (dst unknown)
+[FLOOD] dpid=2  fa:b3:c2:01:00:02 -> ff:ff:ff:ff:ff:ff  (dst unknown)
+[FLOW]  dpid=1  fa:b3:c2:01:00:01 -> fa:b3:c2:01:00:02  port 2
+[FLOW]  dpid=2  fa:b3:c2:01:00:02 -> fa:b3:c2:01:00:01  port 1
+
+# ping reply 1 received — rule installed, subsequent pings bypass controller
+
+# mininet> pingall
+# h1 -> h2 h3
+# h2 -> h1 h3
+# h3 -> h1 h2
+# Results: 0% dropped (6/6 received)
