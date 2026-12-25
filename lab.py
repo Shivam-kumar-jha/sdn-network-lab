@@ -51,8 +51,8 @@ def reaches(host, target):
     return " 0% packet loss" in host.cmd(f"ping -c2 -i0.3 -W1 {target.IP()}")
 
 
-def page(host, target):
-    return host.cmd(f"curl -s --noproxy '*' -o /dev/null -m 3 -w '%{{http_code}}' http://{target.IP()}:8000/").strip()
+def page(host, address):
+    return host.cmd(f"curl -s --noproxy '*' -o /dev/null -m 3 -w '%{{http_code}}' http://{address}:8000/").strip()
 
 
 def scan(host, target):
@@ -69,14 +69,20 @@ def checks(net):
     time.sleep(1)
 
     yield "every host reaches every other host", net.pingAll(timeout=2) == 0
-    yield "ordinary use is not blocked (h2 opens 10 pages)", [page(h2, h1) for _ in range(10)] == ["200"] * 10
+    yield "ordinary use is not blocked (h2 opens 10 pages)", [page(h2, h1.IP()) for _ in range(10)] == ["200"] * 10
+
+    servers = [f"10.0.0.{n}" for n in range(101, 121)]
+    h1.cmd("; ".join(f"ip address add {address}/24 dev h1-eth0" for address in servers))
+    opened = [page(h2, address) for address in servers].count("200")
+    print(f"     h2 opened pages on 20 servers and got {opened} of them")
+    yield "many servers are not a scan either", opened == 20
 
     answered = scan(h3, h1)
     print(f"     h3 scanned 100 ports on h1 and got {answered} answers")
     yield "the scan starts, then is stopped", 0 < answered < 15
     yield "the controller logged the block", "BLOCKED" in LOG.read_text()
     yield "h3 is cut off", not reaches(h3, h1)
-    yield "h2 still works", page(h2, h1) == "200"
+    yield "h2 still works", page(h2, h1.IP()) == "200"
 
     time.sleep(BLOCK_SECONDS)
     yield "h3 is let back in when the block ends", reaches(h3, h1)

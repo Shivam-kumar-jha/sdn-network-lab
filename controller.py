@@ -2,9 +2,9 @@
 A learning switch that cuts off a host when it scans ports. OpenFlow 1.3, os-ken.
 
 Every new TCP connection reaches the controller, because the rules it installs match one
-connection each. That lets it count how many different ports a host tries. A host that
-tries SCAN_PORTS of them within SCAN_WINDOW seconds is dropped at its own switch port for
-BLOCK_SECONDS, and everyone else keeps working.
+connection each. That lets it count how many different ports a host tries on one other
+machine. A host that tries SCAN_PORTS of them within SCAN_WINDOW seconds is dropped at its
+own switch port for BLOCK_SECONDS, and everyone else keeps working.
 """
 
 import os
@@ -46,12 +46,12 @@ class ScanGuard(app_manager.OSKenApp):
         self.add_rule(switch, 0, p.OFPMatch(), [p.OFPActionOutput(o.OFPP_CONTROLLER, o.OFPCML_NO_BUFFER)])
 
     def is_scanning(self, mac, ip, segment):
-        """Record one connection attempt. True if this host has now tried too many."""
+        """Record one connection attempt. True if this host has now tried too many ports of one machine."""
         now = time.monotonic()
         recent = {k: t for k, t in self.tried[mac].items() if now - t < SCAN_WINDOW}
         recent[(ip.dst, segment.dst_port)] = now
         self.tried[mac] = recent
-        return len(recent) >= SCAN_PORTS
+        return sum(address == ip.dst for address, _ in recent) >= SCAN_PORTS
 
     @set_ev_cls(ofp_event.EventOFPPacketIn, MAIN_DISPATCHER)
     def packet_in(self, ev):
@@ -71,8 +71,8 @@ class ScanGuard(app_manager.OSKenApp):
             # host is plugged into. Blocking the port also stops a forged address.
             self.add_rule(switch, 100, p.OFPMatch(in_port=in_port), [], hard=BLOCK_SECONDS)
             self.tried.pop(eth.src)
-            self.logger.warning("BLOCKED %s (%s): %d ports in %d seconds. Switch %s port %s, %d seconds",
-                                eth.src, ip.src, SCAN_PORTS, SCAN_WINDOW, switch.id, in_port, BLOCK_SECONDS)
+            self.logger.warning("BLOCKED %s (%s): %d ports of %s in %d seconds. Switch %s port %s, %d seconds",
+                                eth.src, ip.src, SCAN_PORTS, ip.dst, SCAN_WINDOW, switch.id, in_port, BLOCK_SECONDS)
             return
 
         self.port_of[switch.id][eth.src] = in_port
