@@ -17,6 +17,8 @@ h3 scans 100 ports on h1. It gets 14 answers, and then its switch port is shut.
 ```
 PASS every host reaches every other host
 PASS ordinary use is not blocked (h2 opens 10 pages)
+     h2 opened pages on 20 servers and got 20 of them
+PASS many servers are not a scan either
      h3 scanned 100 ports on h1 and got 14 answers
 PASS the scan starts, then is stopped
 PASS the controller logged the block
@@ -29,7 +31,7 @@ PASS h3 is let back in when the block ends
 
 1. A switch with no rule for a packet asks the controller.
 2. The controller installs one rule per TCP connection, so it sees every new connection.
-3. It counts how many different ports each host has tried in the last 10 seconds.
+3. It counts how many different ports each host has tried on the same machine in the last 10 seconds.
 4. At 15, it drops everything from the switch port that host is plugged into, for 60 seconds.
 
 Blocking the port and not the address means a host cannot get around the block by changing its address.
@@ -50,8 +52,13 @@ sudo .venv/bin/python lab.py --cli    # explore it yourself
 
 - A scan slower than 15 ports in 10 seconds is not noticed.
 - Only TCP is counted, so a UDP scan is not noticed.
+- Trying one port on many machines is not noticed. To this controller it looks the same as opening many websites.
 - A host that changes its hardware address for every packet is not noticed, because each address is counted on its own.
 - One rule per connection costs memory and time. It suits a lab, not a busy network.
+
+## What went wrong in the second version
+
+It counted every new pair of machine and port, no matter which machine. So opening pages on 15 different servers looked like a scan, and an ordinary user was cut off. No test had tried it. Now one does, and ports are counted for each machine separately.
 
 ## What went wrong in the first version
 
