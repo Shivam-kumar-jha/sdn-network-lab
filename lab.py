@@ -1,8 +1,8 @@
 """
 Build the network, attack it, and check what the controller does. Needs root.
 
-    sudo python3 lab.py           run the checks
-    sudo python3 lab.py --cli     open a Mininet prompt instead
+    sudo .venv/bin/python lab.py           run the checks
+    sudo .venv/bin/python lab.py --cli     open a Mininet prompt instead
 
     h1 -- s1 -- s2 -- s3 -- h3
                 |
@@ -102,7 +102,10 @@ def main():
     finally:
         net.stop()
         controller.terminate()
-    print("All checks passed." if not failed else f"{failed} failed. See {LOG.name}.")
+    if failed:
+        print(f"{failed} failed. What the controller said:\n{LOG.read_text()}")
+    else:
+        print("All checks passed.")
     return 1 if failed else 0
 
 

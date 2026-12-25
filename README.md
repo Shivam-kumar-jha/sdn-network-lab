@@ -39,10 +39,11 @@ Blocking the port and not the address means a host cannot get around the block b
 You need Linux and root. On a Mac, use a Linux virtual machine.
 
 ```bash
-sudo apt install mininet openvswitch-switch ethtool curl
-sudo /usr/bin/python3 -m pip install --break-system-packages os-ken==5.0.0
-sudo /usr/bin/python3 lab.py          # run the checks
-sudo /usr/bin/python3 lab.py --cli    # explore it yourself
+sudo apt install mininet openvswitch-switch ethtool curl python3-venv
+/usr/bin/python3 -m venv --system-site-packages .venv
+.venv/bin/pip install os-ken==5.0.0
+sudo .venv/bin/python lab.py          # run the checks
+sudo .venv/bin/python lab.py --cli    # explore it yourself
 ```
 
 ## Known limits

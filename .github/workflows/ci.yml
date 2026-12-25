@@ -6,7 +6,9 @@ jobs:
   lab:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y mininet openvswitch-switch ethtool curl
-      - run: sudo /usr/bin/python3 -m pip install --break-system-packages os-ken==5.0.0
-      - run: sudo /usr/bin/python3 lab.py
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y mininet openvswitch-switch ethtool curl python3-venv
+      # System packages stay visible because Mininet is installed with apt.
+      - run: /usr/bin/python3 -m venv --system-site-packages .venv
+      - run: .venv/bin/pip install os-ken==5.0.0
+      - run: sudo .venv/bin/python lab.py
